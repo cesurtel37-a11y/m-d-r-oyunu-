@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Mega Okul Müdürü Simülatörü</title>
+    <style>
+        :root {
+            --fener-lacivert: #002347;
+            --fener-sari: #fed100;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 800px;
+            background: white;
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border-top: 10px solid var(--fener-lacivert);
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .stat { color: var(--fener-lacivert); }
+
+        #event-display {
+            min-height: 150px;
+            border: 2px dashed #ccc;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1 white 1fr;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+            background-color: var(--fener-sari);
+            color: var(--fener-lacivert);
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            filter: brightness(1.1);
+        }
+
+        #log {
+            height: 150px;
+            overflow-y: auto;
+            background: #333;
+            color: #0f0;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: var(--fener-lacivert);
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="header">
+        <h1>🏫 Mega Okul Müdürü</h1>
+        <p>Okulu yönet, kararlar ver, efsane ol!</p>
+    </div>
+
+    <div class="stats-bar">
+        <div class="stat">💰 Bütçe: <span id="budget">10000</span>₺</div>
+        <div class="stat">😊 Mutluluk: %<span id="happiness">50</span></div>
+        <div class="stat">🎓 Başarı: %<span id="success">50</span></div>
+    </div>
+
+    <div id="event-display">
+        <div id="event-text">Oyuna başlamak için bir karar verin!</div>
+    </div>
+
+    <div class="actions" id="action-buttons">
+        </div>
+
+    <div id="log">>> Okul yönetim sistemi başlatıldı...</div>
+</div>
+
+<script>
+    // Oyun Verileri
+    let stats = {
+        budget: 10000,
+        happiness: 50,
+        success: 50
+    };
+
+    // 100 Özellik Mantığı: Buraya istediğin kadar madde ekleyebilirsin
+    const events = [
+        { 
+            text: "Öğrenciler kantin fiyatlarından şikayetçi. İndirim yapılsın mı?", 
+            options: [
+                { text: "Evet (Bütçe -500, Mutluluk +10)", effect: () => updateStats(-500, 10, 0) },
+                { text: "Hayır (Mutluluk -5)", effect: () => updateStats(0, -5, 0) }
+            ]
+        },
+        { 
+            text: "Okula yeni bir bilgisayar laboratuvarı kurmak ister misiniz?", 
+            options: [
+                { text: "Kur (Bütçe -5000, Başarı +20)", effect: () => updateStats(-5000, 0, 20) },
+                { text: "Gerek yok", effect: () => updateStats(0, -2, 0) }
+            ]
+        },
+        { 
+            text: "Bahçeye halı saha yaptıralım mı? (Fenerbahçe renklerinde!)", 
+            options: [
+                { text: "Kesinlikle! (Bütçe -3000, Mutluluk +25)", effect: () => updateStats(-3000, 25, 5) },
+                { text: "Bütçemiz yetersiz", effect: () => updateStats(0, -5, 0) }
+            ]
+        },
+        { 
+            text: "Öğretmenler maaş zammı istiyor.", 
+            options: [
+                { text: "Zam yap (Bütçe -2000, Başarı +10)", effect: () => updateStats(-2000, 5, 10) },
+                { text: "Reddet (Mutluluk -15)", effect: () => updateStats(0, -15, -5) }
+            ]
+        }
+        // Buraya 100'e kadar benzer objeler ekleyebilirsin!
+    ];
+
+    function updateStats(b, h, s) {
+        stats.budget += b;
+        stats.happiness = Math.min(100, Math.max(0, stats.happiness + h));
+        stats.success = Math.min(100, Math.max(0, stats.success + s));
+        
+        document.getElementById('budget').innerText = stats.budget;
+        document.getElementById('happiness').innerText = stats.happiness;
+        document.getElementById('success').innerText = stats.success;
+
+        addLog(`Karar verildi: Bütçe(${b}), Mutluluk(${h}), Başarı(${s})`);
+        checkGameOver();
+        nextEvent();
+    }
+
+    function addLog(msg) {
+        const log = document.getElementById('log');
+        log.innerHTML += `<div>> ${msg}</div>`;
+        log.scrollTop = log.scrollHeight;
+    }
+
+    function nextEvent() {
+        const randomEvent = events[Math.floor(Math.random() * events.length)];
+        document.getElementById('event-text').innerText = randomEvent.text;
+        
+        const btnContainer = document.getElementById('action-buttons');
+        btnContainer.innerHTML = '';
+        
+        randomEvent.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.innerText = opt.text;
+            btn.onclick = opt.effect;
+            btnContainer.appendChild(btn);
+        });
+    }
+
+    function checkGameOver() {
+        if (stats.budget <= 0) {
+            alert("Okul iflas etti! Kovuldunuz.");
+            location.reload();
+        } else if (stats.happiness <= 0) {
+            alert("Öğrenciler isyan çıkardı! İstifa etmek zorunda kaldınız.");
+            location.reload();
+        }
+    }
+
+    // İlk olayı başlat
+    nextEvent();
+
+</script>
+
+</body>
+</html>
